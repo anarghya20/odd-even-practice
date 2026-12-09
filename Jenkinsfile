@@ -1,8 +1,10 @@
 
 pipeline {
+
     agent any
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -21,21 +23,20 @@ pipeline {
             }
         }
 
-stage('Login to Docker Hub') {
-    steps {
-        withCredentials([
-            usernamePassword(
-                credentialsId: 'dockerhub-creds',
-                usernameVariable: 'DOCKER_USER',
-                passwordVariable: 'DOCKER_TOKEN'
-            )
-        ]) {
-            bat '''
-                powershell -NoProfile -Command "$env:DOCKER_TOKEN | docker login -u $env:DOCKER_USER --password-stdin"
-            '''
-        }
-    }
-}
+        stage('Login to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    bat '''
+                        powershell -NoProfile -Command "$env:DOCKER_TOKEN | docker login -u $env:DOCKER_USER --password-stdin"
+                    '''
+                }
+            }
         }
 
         stage('Push Docker Image') {
@@ -52,5 +53,6 @@ stage('Login to Docker Hub') {
                 }
             }
         }
+
     }
 }
