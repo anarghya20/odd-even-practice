@@ -1,10 +1,8 @@
 
 pipeline {
-
     agent any
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
@@ -17,42 +15,18 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
+        stage('SonarQube Analysis') {
             steps {
-                bat 'docker build -t odd-even:1.0 .'
-            }
-        }
-
-        stage('Login to Docker Hub') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_TOKEN'
-                    )
-                ]) {
-                    bat '''
-                        powershell -NoProfile -Command "$env:DOCKER_TOKEN | docker login -u $env:DOCKER_USER --password-stdin"
-                    '''
+                withSonarQubeEnv('SonarQube') {
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=odd-even'
                 }
             }
         }
 
-        stage('Push Docker Image') {
+        stage('Analysis Completed') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-creds',
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_TOKEN'
-                    )
-                ]) {
-                    bat 'docker tag odd-even:1.0 %DOCKER_USER%/odd-even:latest'
-                    bat 'docker push %DOCKER_USER%/odd-even:latest'
-                }
+                echo 'SonarQube analysis submitted successfully!'
             }
         }
-
     }
 }
