@@ -5,7 +5,6 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                echo 'Fetching source code'
                 checkout scm
             }
         }
@@ -16,9 +15,38 @@ pipeline {
             }
         }
 
-        stage('Build Successful') {
+        stage('Build Docker Image') {
             steps {
-                echo 'Application built and tests passed!'
+                bat 'docker build -t odd-even:1.0 .'
+            }
+        }
+
+        stage('Login to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    bat 'echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin'
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
+                    bat 'docker tag odd-even:1.0 %DOCKER_USER%/odd-even:latest'
+                    bat 'docker push %DOCKER_USER%/odd-even:latest'
+                }
             }
         }
     }
